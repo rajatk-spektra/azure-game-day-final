@@ -1,0 +1,37 @@
+[
+  {
+    "Name": "Azure Game Day",
+    "Language": "English",
+    "BaseURL": "https://raw.githubusercontent.com/<owner>/<repo>/main/LabGuidePackage/Lab Guide/",
+    "Files": [
+      {
+        "RawFilePath": "Lab Guide/GettingStarted-V2.md",
+        "Order": 1
+      },
+      {
+        "RawFilePath": "Lab Guide/Exercise-01.md",
+        "Order": 2
+      },
+      {
+        "RawFilePath": "Lab Guide/Exercise-02.md",
+        "Order": 3
+      },
+      {
+        "RawFilePath": "Lab Guide/Exercise-03.md",
+        "Order": 4
+      },
+      {
+        "RawFilePath": "Lab Guide/Exercise-04.md",
+        "Order": 5
+      },
+      {
+        "RawFilePath": "Lab Guide/Exercise-05.md",
+        "Order": 6
+      },
+      {
+        "RawFilePath": "Lab Guide/Exercise-06.md",
+        "Order": 7
+      }
+    ]
+  }
+]

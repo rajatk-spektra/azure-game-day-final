@@ -1,0 +1,37 @@
+{
+  "Name": "azure-game-day-candidate",
+  "Description": "Custom RBAC role for the Azure Game Day retail checkout recovery candidate sandbox",
+  "IsCustom": true,
+  "Actions": [
+    "Microsoft.Web/sites/*",
+    "Microsoft.Insights/*/read",
+    "Microsoft.Insights/alertRules/*",
+    "Microsoft.Insights/components/*",
+    "Microsoft.OperationalInsights/workspaces/*/read",
+    "Microsoft.OperationalInsights/workspaces/sharedKeys/action",
+    "Microsoft.Sql/servers/databases/read",
+    "Microsoft.Sql/servers/databases/write",
+    "Microsoft.Sql/servers/databases/action",
+    "Microsoft.KeyVault/vaults/read",
+    "Microsoft.KeyVault/vaults/secrets/read",
+    "Microsoft.KeyVault/vaults/deploy/action",
+    "Microsoft.ManagedIdentity/userAssignedIdentities/read",
+    "Microsoft.ManagedIdentity/userAssignedIdentities/assign/action",
+    "Microsoft.Authorization/roleAssignments/read",
+    "Microsoft.Authorization/roleDefinitions/read",
+    "Microsoft.Resources/subscriptions/resourceGroups/read",
+    "Microsoft.Resources/deployments/*",
+    "Microsoft.Monitor/*/read",
+    "Microsoft.Monitor/alertRules/*",
+    "Microsoft.Insights/workbooks/*",
+    "Microsoft.Portal/dashboards/*",
+    "Microsoft.ResourceHealth/availabilityStatuses/read"
+  ],
+  "NotActions": [
+    "Microsoft.Authorization/*/Write",
+    "Microsoft.Authorization/*/Delete"
+  ],
+  "AssignableScopes": [
+    "/subscriptions/{SUBSCRIPTION_ID}/resourceGroups/rg-candidate-{DEPLOYMENT_ID}"
+  ]
+}

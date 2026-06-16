@@ -1,89 +1,99 @@
-# Exercise 03: Inspect application configuration and secret flow
+# Exercise 03: Investigate Configuration Problems
 
-### Estimated Duration: 45 Minutes
+### Estimated Duration: 50 Minutes
 
 ## Scenario
 
-The checkout team has already confirmed that customer transactions are failing on the SQL dependency path, but telemetry alone has not explained why the application cannot complete the connection successfully. As the Cloud Operations responder, your next step is to inspect the App Service configuration that controls how the retail checkout application retrieves its database settings and secrets. In this exercise, you will stay inside the Azure portal, review the web app configuration, and identify the broken setting or secret reference that is contributing to the outage.
+Telemetry shows that checkout requests are slow and that SQL dependencies are failing. Before changing permissions, you need to understand how the application is configured to access its downstream services and whether the current configuration explains the failure path.
 
 ## Overview
 
-In this exercise, you will review the retail checkout web app configuration in Azure App Service, examine the environment variables used by the application, and verify whether the SQL-related setting is pointing to the correct secret flow. You will compare the configured values with the expected Key Vault reference pattern and confirm where the recovery path must continue.
+In this exercise, you will inspect App Service application settings, connection information, and Key Vault reference usage. You will connect the telemetry evidence to the application configuration model and determine why the current setup causes checkout failures.
 
 ## Objectives
 
-- Task 1: Open the checkout application configuration in App Service
-- Task 2: Inspect application settings and connection strings
-- Task 3: Identify the broken secret/configuration reference
+- Task 1: Inspect App Service application configuration
+- Task 2: Review Key Vault references and secret resolution
+- Task 3: Connect configuration findings to telemetry symptoms
 
-## Task 1: Open the checkout application configuration in App Service
+## Task 1: Inspect App Service application configuration
 
-In this task, you will sign in to Azure, locate the deployed retail checkout App Service, and open the configuration area used to manage environment variables.
+In this task, you will review the runtime configuration used by the checkout application.
 
-1. Open a browser and go to <https://portal.azure.com>.
-2. Sign in with the following credentials:
-   - **Username:** `<inject key="AzureAdUserEmail"></inject>`
-   - **Password:** `<inject key="AzureAdUserPassword"></inject>`
-3. In the Azure portal global search bar, search for **Resource groups** and open the resource group that contains the retail checkout environment for **<inject key="DeploymentID" enableCopy="false"></inject>**.
-4. In the resource group, identify the App Service that hosts the retail checkout web application.
+1. Open the App Service resource for the checkout application.
+2. In the left menu, select **Settings** > **Environment variables** or **Configuration** depending on the portal view.
+3. Review the application settings and connection-related values.
+4. Identify settings that appear to define:
+   - SQL connection behavior
+   - Secret or configuration references
+   - Any environment-specific values used by checkout
+5. Look for settings that use Key Vault reference syntax rather than storing a raw secret directly.
+6. Record any settings that appear unresolved, invalid, or inconsistent with the expected checkout workflow.
 
-   > [!Tip]
-   > If several resources are listed, use the **Type** column or the filter bar to narrow the view to **App Service** resources.
+Why this matters:
 
-5. Select the checkout web app to open its **Overview** page.
-6. In the left navigation pane, under **Settings**, select **Environment variables**.
-7. Confirm that the page includes both the **App settings** tab and the **Connection strings** tab.
+- App Service application settings become environment variables for the running application.
+- If a required setting is missing, malformed, or points to an inaccessible secret, the application can fail even when the code is healthy.
+- The telemetry you saw in Application Insights is often the runtime result of these configuration values being wrong or unavailable.
 
-   > [!Note]
-   > In Azure App Service, application configuration is managed from **Settings > Environment variables**. App settings and connection strings are hidden by default, and you can selectively reveal values by using **Show value** or **Show values** when your role permits it.
+What normal looks like:
 
-## Task 2: Inspect application settings and connection strings
+- Required connection settings exist and point to valid resources.
+- Secret-backed values resolve successfully rather than staying broken or unavailable.
+- The checkout application can read configuration needed to connect to its database and supporting services.
 
-In this task, you will inspect the configuration values used by the app and determine whether the SQL-related values are set directly or retrieved through Azure Key Vault.
+> [!Note]
+> Configuration errors frequently create confusing symptoms. A bad setting can appear as a SQL problem, but the deeper issue may be that the application never received the secret needed to build a valid connection.
 
-1. On the **Environment variables** page, remain on the **App settings** tab.
-2. Review the list of application settings and look for settings related to the checkout app, database connectivity, secret scope, or Key Vault integration.
-3. If a SQL-related setting or secret reference is visible, select the row to open its details.
-4. Use **Show value** if needed and carefully inspect the value format.
-5. Determine whether the value appears to be:
-   - A direct secret or plain connection string, or
-   - A Key Vault reference using the `@Microsoft.KeyVault(...)` pattern.
-6. If the app uses connection strings instead of app settings for SQL connectivity, select the **Connection strings** tab.
-7. Review the SQL-related connection string entry and inspect its value format.
-8. Record your findings:
-   - Which setting controls SQL connectivity for the app?
-   - Is the setting name correct for the expected application behavior?
-   - Is the value using a valid Key Vault reference or an incorrect/misaligned value?
+## Task 2: Review Key Vault references and secret resolution
 
-   > [!Important]
-   > Azure App Service supports storing values in **App settings** or **Connection strings**. When a value is integrated with Azure Key Vault, it should appear as a Key Vault reference rather than an exposed literal secret. A malformed name, incorrect secret reference, or mismatched target secret can prevent the app from resolving database connectivity correctly.
+In this task, you will determine whether Key Vault-backed configuration is resolving correctly.
 
-9. Compare the SQL-related value with other working configuration entries in the app to spot naming, formatting, or target inconsistencies.
-10. Do not make corrective changes yet unless instructed by your lab proctor or succeeding tasks. Your goal in this exercise is to isolate the configuration issue first.
+1. In the App Service configuration settings, inspect any Key Vault reference values.
+2. Identify whether the referenced secret appears to be intended for database connectivity or another critical checkout dependency.
+3. Check for status indicators in the portal that suggest the reference cannot be resolved.
+4. Open the Azure Key Vault resource used by the application.
+5. Review the **Overview** page and then inspect relevant monitoring or diagnostic data if available.
+6. In Azure Monitor or Key Vault monitoring views, look for access-denied or failed secret retrieval events.
+7. Compare the timing of Key Vault access failures with the SQL dependency failure timeline you identified earlier.
 
-<validation step="Identity/RBAC remediation"/>
+How configuration flows through the application:
 
-## Task 3: Identify the broken secret/configuration reference
+- The application reads app settings from App Service at runtime.
+- Some app settings may use **Key Vault references**, which means App Service must resolve the secret value from Azure Key Vault.
+- The application then uses that resolved value to build connection information or other runtime configuration.
+- If the secret cannot be resolved, the application may receive no usable value, an invalid value, or a failure during startup or execution.
 
-In this task, you will confirm the likely configuration fault and prepare for the identity and access remediation that follows in the next exercise.
+Why the current configuration causes checkout failures:
 
-1. Return to the checkout web app **Overview** page if needed.
-2. In the left menu, select **Identity**.
-3. Review whether the app has a **System assigned** managed identity enabled, or whether a **User assigned** identity is configured.
-4. Make note of the identity state because Key Vault references depend on the application identity having permission to retrieve secrets.
-5. Go back to **Settings > Environment variables** and reopen the SQL-related setting or connection string.
-6. Verify whether the configuration points to the expected secret flow but still appears unhealthy, indicating that the remaining blocker is likely access to the secret rather than the app code itself.
-7. If the reference format, setting name, or target secret appears incorrect, document the issue as part of your incident findings.
-8. Summarize the current conclusion:
-   - The checkout application depends on App Service configuration for SQL access.
-   - That configuration uses, or is expected to use, a secret retrieval flow through Azure Key Vault.
-   - The current configuration path is broken or incomplete and must be corrected before the service can recover.
+- If the secret used for SQL connectivity cannot be retrieved, checkout requests may fail when they attempt database work.
+- The application might spend extra time retrying or waiting on dependency initialization, which explains elevated response times.
+- Once retries are exhausted or a required operation cannot continue, the request fails, which matches the Application Insights pattern you already observed.
 
-   > [!Tip]
-   > A common recovery pattern is: first validate the configuration entry itself, then verify that the managed identity behind the web app has the required Key Vault access. You will address the permission path in the next exercise.
+> [!Important]
+> Key Vault access failures and SQL failures can be part of the same chain. If the application cannot retrieve the secret that enables SQL access, the database failure you see is a downstream consequence of a configuration-access problem.
 
-<question>
+![](./media/ex03-keyvault-reference.png)
+
+## Task 3: Connect configuration findings to telemetry symptoms
+
+In this task, you will summarize the root-cause chain based on what you have learned so far.
+
+1. Return to Application Insights and revisit the **Dependencies** and **Failures** views.
+2. Compare the configuration issue you identified with the request and dependency symptoms.
+3. Build a root-cause statement using the following structure:
+   - The application depends on a secret or configuration value stored in Key Vault.
+   - The current runtime identity or configuration is not allowing that value to resolve correctly.
+   - Without the required value, SQL connectivity or checkout logic fails.
+   - As a result, response times rise and checkout transactions fail.
+4. Write down the specific remediation you expect to perform next, such as fixing identity access, RBAC, or Key Vault permissions.
+
+How findings lead to the next step:
+
+- You have enough evidence to move from investigation into action.
+- The next exercise focuses on the **managed identity** used by App Service and the authorization required for Key Vault secret access.
+- Fixing identity and access is the most direct way to remove the secret-resolution blocker and allow the application to recover.
 
 ## Summary
 
-In this exercise, you inspected the retail checkout web app configuration in Azure App Service and traced the SQL dependency issue into the application configuration and secret retrieval path. You verified where the app stores or references its SQL settings, examined whether the value aligns with the expected Key Vault reference model, and confirmed that identity-based secret access is part of the remaining recovery path. In the next exercise, you will correct the identity and RBAC issue that is preventing the application from fully recovering.
+In this exercise, you inspected how configuration flows into the checkout application and linked App Service settings to Key Vault-backed secret retrieval. You established that the incident is not only a database symptom; it is also a configuration and secret-resolution problem. In the next exercise, you will directly remediate the managed identity and authorization issue blocking the application.

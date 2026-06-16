@@ -1,108 +1,94 @@
-# Exercise 05: Restore service health and validate end-to-end checkout flow
+# Exercise 05: Restore Application Functionality
 
-### Estimated Duration: 45 Minutes
+### Estimated Duration: 1 Hour
 
 ## Scenario
 
-You have already investigated the checkout incident, identified the broken configuration path, and corrected the identity and access issue that was blocking the application from retrieving the right secret material. Now the Cloud Operations team must complete the recovery by confirming that the checkout application is using the corrected configuration, refreshing the app state, and validating that customers can successfully complete transactions again.
+The root-cause chain is now clear: broken secret access and configuration have disrupted the application’s ability to complete SQL-backed checkout operations. Your goal is to apply the necessary fixes, verify that the application can connect successfully, and confirm that real transactions now succeed.
 
 ## Overview
 
-In this exercise, you will return the retail checkout application to a healthy state from the Azure portal. You will verify the App Service configuration, confirm that the Key Vault reference is resolving correctly, restart the application so the updated settings are reloaded, and validate the end-to-end checkout experience by checking telemetry and the live application.
+In this exercise, you will validate corrected configuration, restart or refresh the application path if required, test SQL-backed functionality, perform a checkout transaction, and verify that telemetry begins to show recovery.
 
 ## Objectives
 
-- Task 1: Verify the corrected checkout configuration in App Service
-- Task 2: Refresh the application and validate dependency health
-- Task 3: Confirm successful checkout transactions end to end
+- Task 1: Confirm corrected configuration and SQL connectivity
+- Task 2: Validate successful checkout transactions
+- Task 3: Observe post-fix telemetry improvement
 
-## Task 1: Verify the corrected checkout configuration in App Service
+## Task 1: Confirm corrected configuration and SQL connectivity
 
-In this task, you will sign in to Azure, locate the deployed checkout application, and confirm that the application setting or connection string now points to the intended secret and no longer reflects the broken configuration.
+In this task, you will verify that the application can now use the intended configuration and reach its database dependency.
 
-1. Open a browser and sign in to the [Azure portal](https://portal.azure.com) using the following credentials:
-   - **Username:** `<inject key="AzureAdUserEmail"></inject>`
-   - **Password:** `<inject key="AzureAdUserPassword"></inject>`
+1. Open the App Service resource and review the application settings one more time.
+2. Confirm that the configuration value or Key Vault-backed setting associated with SQL access is now valid and resolvable.
+3. Restart the App Service if you have not already done so after the access fix.
+4. Wait for the application to come back online.
+5. Open Application Insights and review the most recent dependency telemetry.
+6. Check whether SQL dependency failures have decreased for new attempts.
+7. If available, review transaction details for a recent checkout-related request and confirm that the SQL dependency no longer shows the earlier failure pattern.
 
-2. In the Azure portal, confirm that you are working in the correct subscription by checking **<inject key="SubscriptionID"></inject>**.
+Why this matters:
 
-3. Use the top search bar to locate the resource group or the App Service associated with your deployment. When prompted to identify your environment, use the deployment identifier shown in **<inject key="DeploymentID" enableCopy="false"/>**.
+- Fixes are not complete until the running application is actually using them.
+- Application restarts can help ensure fresh configuration is loaded.
+- The goal is not only to remove an error message but to restore a healthy dependency chain from App Service to SQL Database.
 
-4. Open the checkout web application's **App Service** resource.
+What improvement should look like:
 
-5. In the left menu, go to **Settings > Environment variables**.
+- New dependency calls show more successful outcomes.
+- Dependency duration becomes more stable.
+- Request failures begin to drop for the checkout workflow.
 
-6. Review both the **App settings** and **Connection strings** tabs, depending on where the checkout application stores its SQL-related value.
+## Task 2: Validate successful checkout transactions
 
-7. Locate the setting used by the application for database or secret retrieval. Confirm that the value is no longer an obviously broken entry and now uses the expected Key Vault reference format such as `@Microsoft.KeyVault(...)` or the corrected SQL-related setting expected by the scenario.
+In this task, you will test the business workflow directly.
 
-8. If the setting is a Key Vault reference, select **Edit** for that setting and review the status information in the portal. Confirm that the reference resolves successfully and does not show a syntax or access error.
+1. Browse to the checkout application URL from the App Service overview page.
+2. Navigate through the retail site to the checkout workflow.
+3. Submit a test transaction according to the app experience provided in the lab.
+4. Confirm that the checkout completes successfully.
+5. If the application surfaces confirmation text or order completion status, record it as evidence of recovery.
+6. Repeat one additional transaction if needed to generate fresh success telemetry.
 
-> [!Note]
-> Microsoft Learn notes that unresolved Key Vault references remain visible as the literal `@Microsoft.KeyVault(...)` string and the **Edit** dialog shows status details for the reference. This is a fast portal-based way to confirm whether the application can retrieve the secret correctly.
+Why this step matters:
 
-9. If you still see an error status, re-check the secret name, reference syntax, and the managed identity access you corrected in the previous exercise before proceeding.
-
-<validation step="Identity/RBAC remediation"/>
-
-## Task 2: Refresh the application and validate dependency health
-
-In this task, you will make sure App Service reloads the corrected configuration and then verify that SQL dependency calls are recovering.
-
-1. Stay in the App Service resource for the checkout application.
-
-2. Select **Overview** from the left menu.
-
-3. From the command bar, select **Restart**, and then confirm the restart.
-
-> [!Important]
-> According to Microsoft Learn, any configuration change to an App Service app causes an app restart and an immediate refetch of referenced secrets. Restarting after the fix helps ensure the application reloads the corrected Key Vault reference and current app configuration.
-
-4. Wait for the app restart to complete.
-
-5. In the App Service left menu, open **Diagnose and solve problems**.
-
-6. Under **Availability and Performance**, review relevant detectors such as **Web app down** and, if available in your environment, **Key Vault Application Settings Diagnostics**.
-
-7. Confirm that the detector no longer reports the same blocking issue you observed earlier in the incident.
-
-8. Next, open the connected **Application Insights** resource for the checkout application.
-
-9. Review **Failures**, **Performance**, and **Dependencies** for the most recent time range.
-
-10. Look for evidence that SQL dependency failures are decreasing and successful dependency calls are increasing after the restart and configuration correction.
-
-11. If needed, adjust the time range to the last 30 minutes or 1 hour so you can clearly compare failure activity before and after the fix.
+- Business recovery is the ultimate success condition.
+- Even if infrastructure metrics improve, the incident is not fully resolved until customers can complete purchases again.
+- Successful end-user transactions should generate corresponding request and dependency telemetry that reflects healthy behavior.
 
 > [!Tip]
-> Focus on trend direction, not just a single event. A healthy recovery should show fewer failed dependencies, improving response times, and new successful requests arriving after the remediation.
+> Always validate both technically and functionally. A dashboard can look better while a critical user journey is still broken. The checkout test confirms the repair from the customer’s perspective.
 
-<validation step="Application-to-SQL connectivity"/>
+![](./media/ex05-checkout-success.png)
 
-## Task 3: Confirm successful checkout transactions end to end
+## Task 3: Observe post-fix telemetry improvement
 
-In this task, you will validate the business outcome by opening the retail checkout application and completing the final service checks.
+In this task, you will compare before-and-after telemetry.
 
-1. Return to the checkout application's **App Service** **Overview** page.
+1. Return to Application Insights **Performance** and **Failures**.
+2. Compare the most recent telemetry window with the earlier incident period.
+3. Review these signals:
+   - Checkout request success rate
+   - Failed request count
+   - SQL dependency failure count
+   - Request duration / server response time
+4. Open the Azure Monitor workbook and compare the pre-fix degradation period with the post-fix period.
+5. Confirm that the telemetry supports the recovery narrative:
+   - Fewer failed dependencies
+   - Faster or stabilizing request duration
+   - Successful checkout requests appearing in the data
+6. If alerts remain active, note whether they are resolving automatically as healthy data replaces the incident pattern.
 
-2. Select the application **URL** to open the retail checkout site in a new browser tab.
+Why the metrics improvement matters:
 
-3. Browse the storefront and perform the guided checkout flow provided in the lab environment.
+- **Failed dependency count decreasing** shows the underlying backend issue is being removed.
+- **Failed requests decreasing** shows customer-visible symptoms are improving.
+- **Response time stabilizing** shows the application is no longer waiting excessively on broken downstream operations.
+- **Successful checkouts** provide the strongest proof that remediation worked.
 
-4. Confirm that the checkout request now completes successfully and that you no longer see the failure symptoms from the beginning of the lab, such as transaction errors, timeout behavior, or repeated retry failures.
-
-5. Return to **Application Insights** and review the most recent request and dependency telemetry.
-
-6. Confirm that recent checkout-related requests show successful outcomes and that associated SQL dependency calls are completing successfully.
-
-7. If your environment includes **Live Metrics**, open it and watch for stable request activity and reduced failure indicators while you exercise the app.
-
-8. Record the final recovery outcome for the incident: the application can retrieve its required configuration, access the necessary dependency, and process checkout transactions successfully.
-
-<question>
-
-<validation step="Checkout service restored"/>
+<validation step="SQL connectivity restored"/>
 
 ## Summary
 
-In this exercise, you completed the service recovery for the retail checkout application. You confirmed that the corrected App Service configuration was in place, verified that Key Vault references and dependency access were working, restarted the app so it reloaded the fixed settings, and validated successful end-to-end checkout transactions through both the application experience and Azure telemetry. The incident is now resolved, and the service is ready for the operational hardening work in the next exercise.
+In this exercise, you completed the remediation workflow by ensuring configuration and access changes took effect, validating SQL-backed application behavior, and confirming that checkout transactions now succeed. You also verified that Application Insights and Azure Monitor are beginning to reflect recovery. In the final exercise, you will formalize the recovery assessment and improve monitoring for future prevention.

@@ -1,82 +1,107 @@
-# Exercise 01: Triage the Checkout Outage in Azure Portal
+# Exercise 01: Understand the Business Impact
 
 ### Estimated Duration: 45 Minutes
 
 ## Scenario
 
-The retail operations team has escalated a production incident: customers are reporting slow page loads and intermittent checkout failures in the online storefront. As the Cloud Operations responder, your first priority is to confirm the outage symptoms, assess business impact, and gather enough telemetry from Azure Portal to establish what is failing before deeper remediation begins.
+The checkout incident is already affecting customers. Before changing anything in production, you must determine how severe the issue is, how broadly it is affecting users, and whether the symptoms point to an application-side slowdown, a dependency problem, or both.
 
 ## Overview
 
-In this exercise, you will sign in to Azure, verify the degraded checkout experience, inspect the App Service and connected monitoring resources, and use Application Insights and App Service diagnostics to confirm that the incident is real, active, and affecting both performance and transaction reliability.
+In this exercise, you will sign in to the Azure portal, locate the application resources for deployment **<inject key="DeploymentID" enableCopy="false"/>**, review the customer-impact signals, and interpret the top-level metrics that show why the retail business is under pressure.
 
 ## Objectives
 
-- Task 1: Sign in and validate the customer impact
-- Task 2: Review the App Service health signals
-- Task 3: Inspect Application Insights for failure and latency patterns
+- Task 1: Sign in and locate the incident resources
+- Task 2: Review customer-impact signals and dashboards
+- Task 3: Interpret request and response-time metrics
 
-## Task 1: Sign in and validate the customer impact
+## Task 1: Sign in and locate the incident resources
 
-In this task, you will access the Azure portal and confirm that the retail checkout application is experiencing visible service degradation.
+In this task, you will access the Azure portal and identify the resources that belong to your Game Day environment.
 
-1. Open a browser and go to [https://portal.azure.com](https://portal.azure.com).
-2. Sign in with the following Azure lab credentials:
-   - **Username:** `<inject key="AzureAdUserEmail"></inject>`
-   - **Password:** `<inject key="AzureAdUserPassword"></inject>`
-3. After signing in, confirm that you are working in the correct Azure subscription:
-   - **Subscription:** `<inject key="SubscriptionID"></inject>`
-   - **Tenant:** `<inject key="TenantID"></inject>`
-4. In the Azure portal global search bar, search for **App Services**, and then open the deployed retail checkout web app.
-5. Identify the web app associated with your deployment by locating the app name that includes **<inject key="DeploymentID" enableCopy="false"/>** in the resource naming pattern for your environment.
-6. On the web app **Overview** page, review the high-level status information and note any signs of degraded behavior such as slow responses, failed requests, or warning indicators.
-7. Select the **Default domain** link to open the retail checkout application in a new browser tab.
-8. Browse the storefront and attempt a checkout or order submission path that exercises the transaction workflow.
-9. Observe the user experience and record what you notice, such as slow page loads, delayed checkout processing, or failed transaction behavior.
-
-> [!Important]
-> Do not attempt to fix the issue yet. In this exercise, your goal is to validate the incident and collect evidence that will guide the next investigation steps.
+1. Open <https://portal.azure.com>.
+2. Sign in using:
+   - Username: `<inject key="AzureAdUserEmail"></inject>`
+   - Password: `<inject key="AzureAdUserPassword"></inject>`
+3. In the top search bar, search for **Resource groups** and open the service.
+4. Locate the resource group associated with deployment **<inject key="DeploymentID" enableCopy="false"/>**.
+5. Open the resource group and identify the following resources:
+   - App Service for the checkout application
+   - Application Insights resource
+   - Log Analytics workspace
+   - Azure SQL Database
+   - Key Vault
+   - Alert rules or workbook resources
 
 > [!Tip]
-> If the application opens successfully but appears slow or inconsistent, repeat the transaction path once or twice so the symptoms are easier to recognize.
+> Resource discovery is an important first-response step. Before investigating metrics, ensure you know which monitored application, database, and secrets store belong to the incident. Misidentifying the environment leads to misleading conclusions.
 
-## Task 2: Review the App Service health signals
+![](./media/ex01-task01-resource-group.png)
 
-In this task, you will use Azure App Service built-in diagnostics to confirm whether the platform and application show signs of availability or performance problems.
+## Task 2: Review customer-impact signals and dashboards
 
-1. Return to the Azure portal and go back to the retail checkout App Service resource.
-2. In the left-hand menu, select **Diagnose and solve problems**.
-3. On the diagnostics page, review the troubleshooting categories and focus on **Availability and Performance**.
-4. Open the relevant diagnostic views, such as **Overview**, **Web App Slow**, or **Web App Down**, if they are available for the app.
-5. Review the diagnostic report content for recent problem indicators within the last 24 hours.
-6. Note any guidance that points to elevated failures, slow requests, dependency issues, or recent application changes.
-7. Return to the App Service **Overview** page and review any charts or quick metrics shown there.
-8. From the left menu, open **Metrics** and review request, response time, and error-related signals for the recent incident window.
-9. Confirm that the symptoms seen by users align with what App Service monitoring shows in the portal.
+In this task, you will establish the business context of the incident.
+
+1. Open the App Service resource for the checkout application.
+2. On the **Overview** page, review the application URL and browse to the site in a new tab.
+3. Confirm that the site is reachable, but observe that the user experience is degraded or checkout behavior is unreliable.
+4. Return to the Azure portal and open the Application Insights resource linked to the application.
+5. On the **Overview** page, review the high-level charts such as server requests, failed requests, and server response time.
+6. Open the Azure Monitor workbook included with the deployment if one is present in the resource group or linked from monitoring resources.
+7. Review the historical visualizations that show when performance degradation began.
+
+What to look for:
+
+- **Customer complaints or business narrative** indicate that slow checkout is not only technical noise; it is directly affecting revenue-generating transactions.
+- **Request volume** tells you whether the application is still receiving demand. If requests continue while failures rise, customers are attempting to purchase but are not succeeding.
+- **Failed requests** show the count or trend of operations that did not complete successfully.
+- **Server response time** shows how long the application takes to respond. Rising latency often appears before or alongside outright failures.
+
+Normal versus abnormal guidance:
+
+- A healthy checkout application usually shows stable request traffic with low failed-request counts.
+- Response time should typically remain near a steady baseline rather than spiking sharply over a short period.
+- A sudden increase in latency together with customer complaints usually means users are experiencing visible slowness, retries, or abandoned purchases.
+
+> [!Important]
+> A rise in request volume alone is not necessarily a problem. It becomes a business incident when the same traffic is accompanied by slower responses and a higher failure rate. That combination means the system is accepting customer demand but failing to convert it into successful transactions.
+
+<question>
+
+## Task 3: Interpret request and response-time metrics
+
+In this task, you will read the top-level metrics as an operations engineer and decide what they imply.
+
+1. In Application Insights, stay on **Overview** or open **Performance** under **Investigate**.
+2. Review the **Server requests** trend.
+3. Review the **Server response time** trend.
+4. Compare the time periods where response time increases against the time periods where failed requests begin to rise.
+5. Record your findings based on the following questions:
+   - Is the application still serving traffic?
+   - Did latency increase before, during, or after request failures?
+   - Does the data suggest a front-end-only slowdown, or a deeper service dependency issue?
+6. Open **Alerts** from the Application Insights or Azure Monitor context and review any fired alerts related to latency or failures.
+7. Note the approximate incident timeline shown by the alert history.
+
+Why these metrics matter:
+
+- **Server requests** measure incoming workload. This helps you distinguish between “no traffic” and “traffic with poor outcomes.”
+- **Server response time** measures duration from the application perspective. If it rises while request volume remains normal, the application is struggling to process work efficiently.
+- **Failed requests** quantify how often customers receive unsuccessful outcomes.
+- **Alert history** shows when the environment first crossed an operational threshold and how Azure Monitor escalated the issue.
+
+How findings lead to the next step:
+
+- If response times are elevated and failed requests are increasing, you know the incident is real and active.
+- If the slowdown correlates with the same period as rising failures, you likely need to inspect **dependencies** instead of only the front-end code path.
+- This is why the next exercise focuses on Application Insights requests, dependencies, failures, availability, and transaction details.
 
 > [!Note]
-> Azure App Service diagnostics helps you investigate recent availability and performance issues directly from the web app resource in Azure Portal.
+> High response time often means the application is waiting on something else, such as a database or secret retrieval operation. That is why latency is one of the best early indicators of hidden dependency trouble.
 
-## Task 3: Inspect Application Insights for failure and latency patterns
-
-In this task, you will use Application Insights to establish incident scope, identify the affected operation patterns, and confirm that performance and reliability are both degraded.
-
-1. From the App Service resource, open the connected **Application Insights** resource. If an **Application Insights** menu item is available on the web app, use it. Otherwise, open the Application Insights resource from the resource group.
-2. On the Application Insights **Overview** page, review the main charts for request rate, failed requests, and server response time.
-3. Set the time range to a recent period that captures the active incident, such as the last 30 minutes or 1 hour.
-4. In the left menu under **Investigate**, select **Failures**.
-5. Review the failure trend to determine whether failed requests are increasing during the incident window.
-6. Examine the failed operation table and look for patterns in request names, response codes, exception types, or failing dependency types.
-7. Select one failing operation to open more detailed diagnostics and review the end-to-end transaction details.
-8. Note the response time, response code, and any dependency-related indicators shown for the selected transaction.
-9. Return to the Application Insights investigation experience and review **Performance** or other latency-focused views, if available in the portal experience.
-10. Confirm that the incident includes both of the following:
-    - Elevated application response time
-    - Failed request or failed dependency activity
-11. Summarize your findings for the incident record: the service is reachable, but checkout reliability and performance are degraded and require deeper investigation.
-
-<validation step="Confirm monitoring artifacts exist and telemetry signals are available"/>
+<validation step="Application deployed and reachable"/>
 
 ## Summary
 
-In this exercise, you confirmed the business impact of the checkout incident, validated that the web application is degraded from the user perspective, and used App Service diagnostics plus Application Insights to establish that the problem involves both latency and failures. You are now ready to move from initial triage into telemetry correlation and root-cause isolation in the next exercise.
+In this exercise, you confirmed that the incident has real business impact, identified the resources for deployment **<inject key="DeploymentID" enableCopy="false"/>**, and interpreted the top-level monitoring signals. You verified that the application is receiving traffic, that response times are elevated beyond a healthy baseline, and that failures are rising in a way that affects checkout success. In the next exercise, you will drill deeper into Application Insights and Azure Monitor telemetry to find the dependency pattern driving the incident.

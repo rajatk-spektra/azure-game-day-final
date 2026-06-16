@@ -2,7 +2,7 @@
   {
     "Name": "Azure Game Day",
     "Language": "English",
-    "BaseURL": "https://raw.githubusercontent.com/<owner>/<repo>/main/LabGuidePackage/Lab Guide/",
+    "BaseURL": "https://raw.githubusercontent.com/rajatk-spektra/azure-game-day-final/main/LabGuidePackage/Lab Guide/",
     "Files": [
       {
         "RawFilePath": "Lab Guide/GettingStarted-V2.md",

@@ -3,8 +3,8 @@
   "slug": "azure-game-day-aEZQE",
   "title": "Azure Game Day",
   "version": 1,
-  "exportedAt": "2026-06-16T11:47:23.280Z",
-  "exportTarget": "github_new_repo",
+  "exportedAt": "2026-06-16T12:08:17.624Z",
+  "exportTarget": "github_branch",
   "force": false,
   "deliverableConfig": {
     "arm": {
@@ -149,31 +149,31 @@
     {
       "severity": "info",
       "rule": "coherence-validation-step-unmatched",
-      "message": "Validation step \"Confirm monitoring artifacts exist and telemetry signals are available\" has no clearly-matching validation script under Validations/. Confirm a backing .ps1/.sh exists.",
+      "message": "Validation step \"Application deployed and reachable\" has no clearly-matching validation script under Validations/. Confirm a backing .ps1/.sh exists.",
       "artifactPath": "LabGuidePackage/Lab Guide/Lab Guide/Exercise-01.md"
     },
     {
       "severity": "info",
       "rule": "coherence-validation-step-unmatched",
-      "message": "Validation step \"monitoring artifacts exist and telemetry signals are available\" has no clearly-matching validation script under Validations/. Confirm a backing .ps1/.sh exists.",
+      "message": "Validation step \"Telemetry and monitoring data present\" has no clearly-matching validation script under Validations/. Confirm a backing .ps1/.sh exists.",
       "artifactPath": "LabGuidePackage/Lab Guide/Lab Guide/Exercise-02.md"
     },
     {
       "severity": "info",
       "rule": "coherence-validation-step-unmatched",
-      "message": "Validation step \"Application-to-SQL connectivity\" has no clearly-matching validation script under Validations/. Confirm a backing .ps1/.sh exists.",
+      "message": "Validation step \"Identity remediation completed\" has no clearly-matching validation script under Validations/. Confirm a backing .ps1/.sh exists.",
+      "artifactPath": "LabGuidePackage/Lab Guide/Lab Guide/Exercise-04.md"
+    },
+    {
+      "severity": "info",
+      "rule": "coherence-validation-step-unmatched",
+      "message": "Validation step \"SQL connectivity restored\" has no clearly-matching validation script under Validations/. Confirm a backing .ps1/.sh exists.",
       "artifactPath": "LabGuidePackage/Lab Guide/Lab Guide/Exercise-05.md"
     },
     {
       "severity": "info",
       "rule": "coherence-validation-step-unmatched",
-      "message": "Validation step \"Checkout service restored\" has no clearly-matching validation script under Validations/. Confirm a backing .ps1/.sh exists.",
-      "artifactPath": "LabGuidePackage/Lab Guide/Lab Guide/Exercise-05.md"
-    },
-    {
-      "severity": "info",
-      "rule": "coherence-validation-step-unmatched",
-      "message": "Validation step \"Confirm the checkout service is restored and alerting/observability configuration is present\" has no clearly-matching validation script under Validations/. Confirm a backing .ps1/.sh exists.",
+      "message": "Validation step \"Checkout workflow healthy and monitoring configured\" has no clearly-matching validation script under Validations/. Confirm a backing .ps1/.sh exists.",
       "artifactPath": "LabGuidePackage/Lab Guide/Lab Guide/Exercise-06.md"
     }
   ]

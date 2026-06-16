@@ -1,133 +1,132 @@
 # Getting Started
 
-## Welcome
-Welcome to the Azure Game Day challenge for Cloud Operations. In this portal-first lab, you are the on-call operations team responsible for restoring a retail checkout web application that is experiencing degraded performance, failed transactions, and backend dependency issues. Your goal is to investigate the production-like Azure environment, identify the failure chain, and guide the service back to a healthy state by using Azure Portal experiences such as App Service, Application Insights, Azure Monitor, Key Vault, Azure SQL Database, and RBAC.
+## Sign in to Azure
 
-The environment for this lab is already deployed in an intentionally broken but recoverable state. As you work through the exercises, you will follow a realistic incident flow: triage the outage, correlate telemetry, inspect application configuration, repair an identity access issue, validate the checkout experience, and strengthen operational monitoring.
-
-## Sign in to Azure Portal
 1. Open a browser and go to <https://portal.azure.com>.
-2. Sign in with the following lab credentials:
-   - **Username:** `<inject key="AzureAdUserEmail"></inject>`
-   - **Password:** `<inject key="AzureAdUserPassword"></inject>`
-3. Confirm that you are working in the correct Azure subscription: `<inject key="SubscriptionID"></inject>`.
-4. If prompted, keep the default Microsoft Entra tenant selected: `<inject key="TenantID"></inject>`.
-
-> [!Important]
-> Throughout the lab, your deployment-specific resource names include the deployment identifier. When you need to locate the correct environment, use the **<inject key="DeploymentID" enableCopy="false"/>** value shown in your lab instructions and match it to the appropriate resource names in the Azure portal.
+2. Sign in with the following credentials:
+   - Username: `<inject key="AzureAdUserEmail"></inject>`
+   - Password: `<inject key="AzureAdUserPassword"></inject>`
+3. Confirm that you are working in subscription `<inject key="SubscriptionID"></inject>` and tenant `<inject key="TenantID"></inject>`.
 
 ## Scenario
-Your organization operates a retail checkout application hosted on Azure App Service. Customers are reporting slow checkout responses and intermittent transaction failures during a peak business event. The Cloud Operations team must use the Azure portal to determine what is failing, identify whether the issue is caused by the application, configuration, dependencies, or permissions, and restore service before business impact worsens.
 
-At the start of this Game Day, monitoring is already enabled and the environment includes visible telemetry for investigation. However, the service remains degraded because the application has a broken configuration path and a related identity/RBAC issue that prevents healthy access to required dependent resources.
+You are the on-call Cloud Operations engineer for a retail organization running a checkout application on Azure App Service. During an active sales period, the business starts receiving reports that customers cannot complete purchases, pages are loading slowly, and checkout failures are rising. Your job in this Game Day is to investigate the incident by reading the telemetry that was already collected before you arrived, determine the root-cause chain, remediate the broken configuration and access issues, and prove recovery using improved metrics.
+
+At the start of the lab, the environment is intentionally unhealthy. Historical telemetry, alerts, and workbook visuals are already seeded so that you can immediately analyze the incident timeline instead of waiting for data to accumulate.
 
 ## Lab Overview
-This lab is designed as a guided Azure Game Day for intermediate learners. You will not write code. Instead, you will use Azure Portal experiences to inspect live resource health, review monitoring data, update configuration, verify identity access, and confirm end-to-end application recovery.
 
-The lab environment contains a complete but intentionally degraded retail checkout platform with these major components:
-- Azure App Service hosting the checkout web application
-- Application Insights for request, failure, dependency, and performance telemetry
-- Log Analytics workspace for centralized observability
-- Azure SQL Database for order and transaction storage
-- Azure Key Vault for application secret or connection reference storage
-- Managed identity with RBAC-based access requirements
-- Azure Monitor alerting and workbook assets to support portal-first troubleshooting
+In this lab, you will work through a realistic incident response workflow for a production retail checkout application. You will begin by measuring the business impact, continue into Application Insights and Azure Monitor analysis, validate how application configuration and Key Vault references are behaving, repair managed identity and access problems, restore database-backed checkout functionality, and finally compare before-and-after metrics while improving monitoring coverage.
 
-## Learning Objectives
+## Objectives
+
 By the end of this lab, you will be able to:
-- Sign in to Azure and identify the correct deployed environment
-- Use Application Insights and Azure Monitor to triage a live service incident
-- Correlate performance degradation with failed backend dependencies
-- Inspect Azure App Service configuration and secret reference patterns
-- Verify and remediate managed identity and RBAC access issues
-- Confirm recovery of the checkout workflow and healthy service telemetry
-- Improve operational readiness with alerting and monitoring updates
 
-## Lab Architecture
-The following diagram shows the deployed environment you will investigate during the lab.
+- Sign in to the Azure environment and identify the deployed resources.
+- Interpret pre-ingested request, dependency, failure, latency, and alert telemetry.
+- Correlate checkout failures with SQL dependency and Key Vault access problems.
+- Inspect application configuration and understand how App Service settings flow into the application.
+- Repair managed identity and RBAC issues affecting secret retrieval.
+- Validate application recovery using successful transactions and improved monitoring signals.
+- Review workbooks and alerts to reduce time-to-detect for future incidents.
+
+## Prerequisites
+
+Before you begin, ensure that you:
+
+- Have access to the Azure portal using the provided lab credentials.
+- Understand basic Azure resource navigation in the portal.
+- Are comfortable viewing App Service, Application Insights, Azure SQL Database, Key Vault, and Azure Monitor resources.
+- Can identify the deployment resources associated with **<inject key="DeploymentID" enableCopy="false"/>**.
+
+> [!Important]
+> Throughout the lab, pay close attention to the difference between a symptom and a cause. High response time is a symptom seen by customers. Failed dependencies, secret access failures, and missing permissions are the deeper causes you must validate before fixing the application.
+
+## Architecture
+
+The checkout platform is composed of an App Service front end, observability services, configuration dependencies, and data services. The environment is deployed in a broken state so that learners can practice root-cause analysis against a realistic telemetry trail.
 
 ```mermaid
 flowchart LR
-    U[Retail User] --> A[Azure App Service<br/>Checkout Web App]
+    U[Retail Customers] --> A[Checkout Web App<br/>Azure App Service]
     A --> AI[Application Insights]
-    AI --> LAW[Log Analytics Workspace]
     A --> KV[Azure Key Vault]
     A --> SQL[Azure SQL Database]
-    A --> MI[Managed Identity]
-    MI --> RBAC[Azure RBAC Role Assignment]
-    MON[Azure Monitor Alerts<br/>& Workbook] --> AI
-    MON --> LAW
-    OPS[Cloud Operations Team<br/>Azure Portal] --> A
-    OPS --> MON
-    OPS --> KV
-    OPS --> SQL
+    A --> MSI[Managed Identity]
+    AI --> LA[Log Analytics Workspace]
+    AM[Azure Monitor Alerts] --> Ops[Cloud Operations Engineer]
+    WB[Azure Monitor Workbook] --> Ops
+    AI --> WB
+    LA --> WB
+    VM[Lab VM] --> Ops
+    Ops --> A
+    MSI --> KV
 ```
 
-## Components Explained
-### Azure App Service
-Azure App Service hosts the retail checkout application. During the lab, you will review the app's health, configuration, identity settings, and restart behavior from the Azure portal.
+### Component explanation
 
-### Application Insights
-Application Insights collects application telemetry such as request rate, response time, failures, and dependency calls. You will use these views to identify where the checkout flow is breaking and how the incident evolves over time.
+- **Azure App Service** hosts the retail checkout application. This is the user-facing component where customers experience slow page loads and failed checkout submissions.
+- **Application Insights** stores application performance telemetry such as requests, dependencies, failures, and response times. You will use it to follow the incident from symptom to cause.
+- **Log Analytics workspace** stores monitoring data and supports workbook visuals and historical investigation.
+- **Azure SQL Database** stores transaction and order data required for checkout completion.
+- **Azure Key Vault** stores secrets that the application must retrieve securely at runtime.
+- **Managed Identity** allows the application to authenticate to Azure services without hard-coded credentials.
+- **Azure Monitor alerts** show how the incident escalated when latency and failures rose.
+- **Workbook visualizations** summarize degraded performance over time so you can compare pre-fix and post-fix behavior.
+- **Lab VM** provides an administrator workspace if you need command-line or browser-based validation during the exercises.
 
-### Log Analytics Workspace
-The Application Insights resource is workspace-based and connected to a Log Analytics workspace. This gives you a shared location for logs, queries, and monitoring analysis across the environment.
+## What you should expect to see at the start
 
-### Azure SQL Database
-Azure SQL Database stores the transaction and order data used by the checkout application. A failure in the app's ability to reach SQL is a central part of the scenario you will investigate.
+When the lab begins, the monitoring data already shows a broken production pattern:
 
-### Azure Key Vault
-Azure Key Vault stores secret material or application configuration references required by the checkout app. You will investigate how the app accesses the vault and determine whether permissions are blocking recovery.
+- Request volume exists, proving the application is actively receiving traffic.
+- Average response time is elevated above a normal checkout baseline, indicating customers are waiting longer than expected.
+- Failed requests and failed dependencies are already visible, which means the issue is not intermittent noise.
+- SQL dependency failures appear during checkout operations, suggesting the application is unable to complete database-backed transactions.
+- Key Vault access-denied events appear, indicating the application cannot retrieve at least one required secret.
+- Alert history and workbook visuals show when the incident started and how it worsened over time.
 
-### Managed Identity and RBAC
-The application uses a managed identity so it can securely access dependent Azure resources without storing credentials directly in code. Part of the incident involves identifying and correcting an access gap in the identity permission path.
+## Investigation strategy
 
-### Azure Monitor Alerts and Workbooks
-The environment includes preconfigured monitoring assets to help you investigate and later improve operational readiness. In the final exercise, you will review or tune these observability resources to better detect future issues.
+Use the following workflow during the lab:
 
-## Exercise Roadmap
-You will complete the following exercises during the Game Day:
-
-1. **Exercise 1: Triage the checkout outage in Azure Portal**  
-   Confirm the incident symptoms and identify degraded response time and failures.
-
-2. **Exercise 2: Correlate telemetry and isolate the SQL dependency problem**  
-   Use monitoring data to connect user impact with backend dependency failures.
-
-3. **Exercise 3: Inspect application configuration and secret flow**  
-   Review App Service configuration and determine what setting or reference is incorrect.
-
-4. **Exercise 4: Resolve identity and access required for recovery**  
-   Verify managed identity configuration and apply the missing RBAC or access fix.
-
-5. **Exercise 5: Restore service health and validate end-to-end checkout flow**  
-   Confirm the application can successfully complete checkout transactions again.
-
-6. **Exercise 6: Harden monitoring and operational readiness**  
-   Improve alerts, visibility, and operational guardrails for future incidents.
-
-## Prerequisites
-Before you begin, make sure that:
-- You can sign in to the Azure portal with the provided lab account
-- You are comfortable navigating Azure resources through the portal
-- You understand basic concepts for App Service, Application Insights, Azure SQL Database, and Key Vault
-- You are prepared to complete all tasks without using code or external tooling
-
-## How to Succeed in This Lab
-- Stay in the Azure portal unless a step explicitly tells you otherwise.
-- Use monitoring signals first before making configuration changes.
-- Compare symptoms, dependencies, and permissions before assuming the first visible error is the root cause.
-- Watch for relationships between App Service configuration, Key Vault access, and SQL connectivity.
-- Use the deployment identifier when locating the correct resources in shared portal views.
+1. Start with customer impact and high-level health indicators.
+2. Drill into Application Insights requests, failures, dependencies, and performance data.
+3. Confirm how application settings and Key Vault references are configured.
+4. Inspect managed identity and authorization for secret access.
+5. Apply fixes and verify SQL-backed checkout recovery.
+6. Compare pre-remediation and post-remediation metrics to prove the incident is resolved.
 
 > [!Tip]
-> If multiple similarly named resources appear in the portal, search using the deployment-specific naming pattern that contains **<inject key="DeploymentID" enableCopy="false"/>**.
+> In real operations work, the fastest route to a fix usually comes from correlation. Do not treat each chart as isolated. A spike in response time, a rise in failed requests, and a matching increase in SQL dependency failures together tell a more reliable story than any single metric by itself.
 
-## Support Guidance
-If a portal blade takes longer than expected to load, refresh the page and verify that you are still in the correct subscription and resource group. Some monitoring views can take a short time to populate. If charts appear empty, widen the time range before continuing.
+## Resource identification guidance
 
-## Next Step
-When you are ready, continue to **Exercise 1** and begin triaging the retail checkout outage from the Azure portal.
+As you work through the exercises, identify resources associated with deployment **<inject key="DeploymentID" enableCopy="false"/>**. The deployment ID is included in resource names so that you can distinguish your environment from other lab instances.
+
+Typical resources in scope include:
+
+- Resource group for the Game Day environment
+- App Service hosting the checkout site
+- Application Insights resource linked to the application
+- Log Analytics workspace
+- Azure SQL server and database
+- Azure Key Vault
+- Azure Monitor alert rules and workbook
+- Lab VM
+
+![](./media/getting-started-architecture-placeholder.png)
+
+## Lab success criteria
+
+You have successfully completed the lab when you can demonstrate all of the following:
+
+- The checkout application is reachable.
+- Telemetry clearly shows the original incident conditions.
+- You identified the relationship between customer symptoms, dependency failures, and access problems.
+- Managed identity permissions and application configuration are corrected.
+- SQL connectivity is restored and checkout succeeds.
+- Alerts and workbook views show healthier behavior after remediation.
 
 ## After publishing
 

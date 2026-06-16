@@ -1,114 +1,121 @@
-# Exercise 02: Correlate telemetry and isolate the SQL dependency problem
+# Exercise 02: Analyze Application Insights and Azure Monitor
 
-### Estimated Duration: 45 Minutes
+### Estimated Duration: 1 Hour
 
 ## Scenario
 
-The incident bridge is now focused on the checkout transaction path. Initial triage showed that the retail checkout application is responding slowly and some customer purchases are failing. Your next job as the Cloud Operations team is to use Azure Monitor and Application Insights to move from symptom to suspected root cause. You need to prove whether the degraded user experience is tied to a backend dependency and determine if Azure SQL is the most likely failing component.
+You have confirmed that the checkout application is slow and failing. Now you must determine which telemetry signals explain the degradation. Application Insights and Azure Monitor contain pre-ingested historical data that lets you work backward from customer symptoms to failing dependencies.
 
 ## Overview
 
-In this exercise, you will use the Azure portal to review Application Insights failure and performance data, drill into end-to-end transaction details, and correlate those findings with Azure SQL monitoring signals. By the end of the exercise, you will have isolated the failing dependency path to the SQL backend and gathered enough evidence to continue remediation in later exercises.
+In this exercise, you will investigate Application Insights **Requests**, **Dependencies**, **Failures**, **Performance**, and related Azure Monitor views. You will compare healthy and unhealthy periods, identify the SQL dependency failure pattern, and explain how dependency problems drive both latency and transaction failure.
 
 ## Objectives
 
-- Task 1: Sign in and open the incident resources
-- Task 2: Investigate failed requests and dependency trends in Application Insights
-- Task 3: Correlate the failure pattern with Azure SQL monitoring data
-- Task 4: Record the operational conclusion and prepare for configuration review
+- Task 1: Review request and failure telemetry
+- Task 2: Analyze dependency and performance patterns
+- Task 3: Correlate alerts, trends, and incident timing
 
-## Task 1: Sign in and open the incident resources
+## Task 1: Review request and failure telemetry
 
-In this task, you will sign in to Azure and locate the resources associated with your Game Day deployment.
+In this task, you will inspect how the application behaves from the perspective of customer-facing requests.
 
-1. Open a browser and go to <https://portal.azure.com>.
-2. Sign in with the following lab credentials:
-   - **Username:** `<inject key="AzureAdUserEmail"></inject>`
-   - **Password:** `<inject key="AzureAdUserPassword"></inject>`
-3. After you sign in, confirm that you are working in the correct subscription: **`<inject key="SubscriptionID"></inject>`**.
-4. In the Azure portal search bar, search for **Resource groups** and open it.
-5. Locate the resource group for your deployment. If multiple resource groups are visible, identify the one associated with the deployment identifier **<strong><inject key="DeploymentID" enableCopy="false"/></strong>**.
-6. Open the resource group and review the deployed resources. Identify the App Service, Application Insights resource, Log Analytics workspace, SQL database, and Key Vault.
-7. Keep the resource group open in one browser tab so that you can quickly move between incident resources during the investigation.
+1. In the Azure portal, open the Application Insights resource for the checkout application.
+2. In the left menu, under **Investigate**, select **Failures**.
+3. Review the **failure rate trend** and the failed operations table.
+4. Identify the request or operation related to checkout that shows the highest failure count.
+5. Select the failing operation to review additional details such as response code, exception information, and impacted users.
+6. Switch to **Performance** under **Investigate**.
+7. Review the list of server operations and identify which operation has the highest duration or most severe latency increase.
+
+What each view tells you:
+
+- **Failures** highlights requests and dependencies that are not succeeding. This is where you verify which business transaction is actually broken.
+- **Performance** shows which operations are consuming the most time. Long-running checkout operations are an indicator that the request is blocked or waiting on downstream services.
+- **Requests** represent user-triggered transactions reaching the application.
+
+How to interpret the charts:
+
+- If the **checkout** request shows both high latency and high failure count, it means the customer journey is breaking in the most revenue-sensitive path.
+- If failures cluster around a specific route or operation rather than all requests equally, the root cause is likely tied to a particular dependency or configuration used only in that workflow.
+- If the response-time trend worsens before the failure count peaks, the application may have been timing out or retrying dependencies before fully failing.
+
+Normal versus abnormal guidance:
+
+- A healthy request trend shows mostly successful operations with low variability in duration.
+- A problematic trend shows one or more request types deviating sharply with slower duration, increased error responses, or both.
 
 > [!Tip]
-> During an incident, keeping the resource group open helps you pivot quickly between the application, monitoring, and data resources without repeating searches.
+> When you investigate an incident, start with the request that matters to the business. In this lab, checkout is more important than background or informational requests because it directly maps to completed purchases.
 
-## Task 2: Investigate failed requests and dependency trends in Application Insights
+## Task 2: Analyze dependency and performance patterns
 
-In this task, you will use Application Insights to confirm that the checkout problem is linked to a failing backend dependency.
+In this task, you will determine whether the slow and failed requests are caused by external dependencies.
 
-1. From the resource group, open the **Application Insights** resource connected to the retail checkout application.
-2. On the Application Insights resource menu, under **Investigate**, select **Failures**.
-3. Review the failure trend and identify whether failed requests are present during the current incident window.
-4. In the failures experience, select an operation or request with elevated failures that appears related to checkout or order processing.
-5. In the details pane, review the summarized insights for that failed operation, paying close attention to these indicators:
-   - Response codes
-n   - Exception types
-   - Failed dependencies
-6. Under **Drill into**, select the result count to open sample operations for the failed request.
-7. Open one of the suggested or representative samples to launch **End-to-end transaction details**.
-8. In the transaction details view, examine the transaction timeline and locate the dependency call that is slow or failing.
-9. Select the dependency event and review its properties. Verify whether the dependency type or target indicates SQL-related activity.
-10. Return to the Application Insights menu and select **Performance** under **Investigate**.
-11. Review the server-side performance data for the same time window.
-12. If available, use the **Dependencies** tab or dependency-focused view to find the backend call with elevated duration or failures.
-13. Compare the dependency behavior against the failed request behavior and confirm that the application slowdown aligns with dependency degradation rather than only front-end request volume.
+1. In Application Insights **Performance**, select a slow checkout operation.
+2. Open the **Dependencies** tab for that operation.
+3. Review the dependency names, durations, and any failed dependency counts.
+4. Identify the dependency representing Azure SQL Database activity.
+5. Note whether SQL dependency duration increases during the same period as slow checkout requests.
+6. Go back to **Failures** and select the **Dependencies** tab.
+7. Review which dependency type has the highest failure count.
+8. Confirm whether SQL dependencies are reporting failed calls, timeout-like behavior, or result-code failures.
+9. If available, open a representative sample or transaction details view to inspect the end-to-end sequence.
 
-> [!Note]
-> Microsoft Learn documents that the **Failures** and **Performance** experiences in Application Insights let you drill into sample operations and open **End-to-end transaction details** to inspect dependencies, exceptions, response times, and related telemetry for the same transaction.
+Why the dependency data matters:
+
+- **Dependencies** represent outbound calls from the application to external systems such as databases, APIs, or secret stores.
+- If a request is slow because a dependency is slow, the request duration usually mirrors the dependency duration.
+- If a request fails because a dependency fails, the request often appears in **Failures** and the corresponding dependency appears in the **Dependencies** breakdown.
+
+How to reason about the SQL pattern:
+
+- When SQL dependency failures rise, checkout requests cannot persist or retrieve required order data.
+- If SQL dependency duration is elevated before outright failure, it may indicate repeated retries, authentication delays, connection-string issues, or downstream timeouts.
+- The strongest clue in this lab is the correlation between **latency increase** and **SQL dependency failures**. That tells you the application is not simply overloaded; it is struggling to complete an essential backend operation.
+
+What normal values look like conceptually:
+
+- Healthy SQL dependencies should complete consistently and quickly enough that users do not notice delay.
+- Dependency-failure counts should remain near zero during normal operations.
+- A sharp, sustained rise in dependency failures is abnormal and operationally significant.
 
 > [!Important]
-> Do not change any settings yet. At this stage, your goal is to gather evidence and narrow the issue to the most likely dependency path.
+> A request-level symptom tells you that customers are affected. A dependency-level symptom tells you where to look next. In this incident, the SQL dependency is a critical clue because checkout operations depend on successful database interaction.
 
-![](./media/exercise-02-appinsights-failures.png)
+![](./media/ex02-dependency-analysis.png)
 
-## Task 3: Correlate the failure pattern with Azure SQL monitoring data
+## Task 3: Correlate alerts, trends, and incident timing
 
-In this task, you will validate whether Azure SQL monitoring data supports the dependency findings from Application Insights.
+In this task, you will use Azure Monitor evidence to build an incident timeline.
 
-1. Return to the deployment resource group.
-2. Open the **Azure SQL Database** resource used by the checkout application.
-3. On the database **Overview** page, review the monitoring charts that appear by default.
-4. From the resource menu under **Monitoring**, select **Metrics**.
-5. Configure the metrics view so you can inspect the same time range that you used in Application Insights.
-6. From the **Metric** list, review connection-related signals such as:
-   - **Successful Connections**
-   - **Failed Connections : System Errors**
-   - **Failed Connections : User Errors**
-7. Look for signs that successful connections drop or failed connections increase during the incident period.
-8. If dimensions are available, inspect the **Error** dimension on failed connection metrics to see whether the failures appear user-correctable or system-related.
-9. Compare these Azure SQL metrics with what you observed in Application Insights:
-   - Do failed dependencies line up with failed or reduced SQL connections?
-   - Does the timing of the SQL connection issue align with the checkout failures?
-   - Is the evidence stronger for a database connectivity issue than for a general App Service outage?
-10. If your lab environment includes Azure Monitor alerts or a workbook, open those artifacts from the resource group and confirm whether the incident visuals also point to the SQL path.
+1. Open **Monitor** in the Azure portal.
+2. Select **Alerts** and review fired alerts associated with the checkout environment.
+3. Identify alerts related to latency, failed requests, or application health.
+4. Compare the alert fire times to the Application Insights latency and dependency-failure trends.
+5. Open the Azure Monitor workbook included with the deployment.
+6. Review any charts showing response time degradation, request failures, dependency health, or historical trend overlays.
+7. Document the sequence of events using this pattern:
+   - Baseline performance was healthy.
+   - Response time began to rise.
+   - Dependency failures increased.
+   - Checkout failures became visible to customers.
+   - Alerts fired and escalated the incident.
 
-> [!Note]
-> Microsoft Learn lists **Successful Connections**, **Failed Connections : System Errors**, and **Failed Connections : User Errors** as supported Azure SQL Database metrics that can be analyzed in Azure Monitor.
+Why this step matters:
 
-> [!Tip]
-> If Application Insights shows request failures but the SQL metrics remain healthy, that usually means you still need to check another dependency or a misconfiguration layer. In this scenario, however, you should see enough evidence to keep following the SQL path.
+- **Alerts** prove when the platform detected abnormal behavior.
+- **Workbook visuals** help compare healthy and unhealthy periods without building custom queries during the incident.
+- A good operations engineer does not just know *what* is broken; they can explain *when* it started and *why* the evidence points to a specific subsystem.
 
-![](./media/exercise-02-sql-metrics.png)
+How findings lead to the next step:
 
-## Task 4: Record the operational conclusion and prepare for configuration review
+- You now know the application slowdown is closely linked to a dependency failure pattern.
+- SQL dependencies are failing, but you still need to determine *why*.
+- The next exercise shifts from telemetry to **configuration investigation**, where you will inspect app settings, connection flow, and Key Vault references used by the application.
 
-In this task, you will summarize the incident findings and define the next investigation step.
-
-1. Return to the Application Insights **Failures** or **Performance** view.
-2. Reopen the sample transaction you used earlier if needed.
-3. Confirm the following investigation statement is supported by the telemetry you reviewed:
-   - Checkout failures correlate with slow or failed backend dependency calls.
-   - The dependency path points to Azure SQL connectivity or timeout behavior.
-   - The database issue appears to be a likely contributing cause, but the exact root cause still needs configuration and identity review.
-4. Document your conclusion in your notes or incident record for the lab.
-5. Keep the App Service, Application Insights, and SQL resources available in separate tabs so you can continue into the next exercise efficiently.
-
-<question>
-
-<validation step="monitoring artifacts exist and telemetry signals are available"/>
+<validation step="Telemetry and monitoring data present"/>
 
 ## Summary
 
-In this exercise, you used Application Insights and Azure SQL monitoring data to correlate user-facing checkout failures with a backend SQL dependency problem. You moved from broad symptom detection to a focused operational hypothesis: the application is struggling on its SQL path, and the next step is to inspect application configuration and secret flow to determine why connectivity is failing.
+In this exercise, you used Application Insights and Azure Monitor to move from symptoms to evidence. You reviewed request failures, measured latency, inspected dependency behavior, and correlated alert timing with the incident timeline. Most importantly, you identified that SQL dependency failures align with the degraded checkout experience, giving you a strong direction for configuration and access troubleshooting in the next exercise.
